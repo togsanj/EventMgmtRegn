@@ -7,5 +7,8 @@ public static class AppClock
 
     public static DateTime Now => DateTime.UtcNow + Offset;
 
-    public static DateTime ToIst(DateTime utc) => utc + Offset;
+    /// Database me UTC time rehta hai, dikhane ke liye IST.
+    public static DateTime FromUtc(DateTime utc) => utc + Offset;
+
+
 }

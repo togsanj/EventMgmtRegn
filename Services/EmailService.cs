@@ -1,6 +1,7 @@
 ﻿using EventMgmtRegn.Interfaces;
 using EventMgmtRegn.Models;
-using EventMgmtRegn.Models.ViewModels;
+using MailKit;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -12,56 +13,43 @@ public class EmailService : IEmailService
     private readonly EmailSettings _settings;
     private readonly ILogger<EmailService> _logger;
 
-    public EmailService(IOptions<EmailSettings> options, ILogger<EmailService> logger)
+    public EmailService(IOptions<EmailSettings> settings, ILogger<EmailService> logger)
     {
-        _settings = options.Value;
+        _settings = settings.Value;
         _logger = logger;
     }
 
-    public async Task<bool> SendRegistrationConfirmationAsync(RegistrationDetails d)
+    public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody)
     {
-        if (string.IsNullOrWhiteSpace(_settings.Host) || string.IsNullOrWhiteSpace(_settings.Username)
-            || string.IsNullOrWhiteSpace(_settings.Password))
+        // Email set nahi hai to registration phir bhi chalega, bas email skip
+        if (string.IsNullOrWhiteSpace(_settings.Host))
         {
-            _logger.LogWarning("Email settings are missing, confirmation not sent for {Code}.", d.Code);
+            _logger.LogWarning("Email is not configured. Skipping email to {Email}.", toEmail);
             return false;
         }
 
         try
         {
-            var from = string.IsNullOrWhiteSpace(_settings.FromEmail) ? _settings.Username : _settings.FromEmail;
-
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(_settings.FromName, from));
-            message.To.Add(new MailboxAddress(d.FullName, d.Email));
-            message.Subject = $"Registration confirmed: {d.EventName}";
-            message.Body = new TextPart("plain")
-            {
-                Text = $"""
-                    Hi {d.FullName},
+            message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+            message.To.Add(new MailboxAddress(toName, toEmail));
+            message.Subject = subject;
+            message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-                    Your registration for {d.EventName} is confirmed.
+            var socket = Enum.TryParse<SecureSocketOptions>(_settings.SecureSocket, true, out var parsed)
+                ? parsed : SecureSocketOptions.StartTls;
 
-                    Registration ID: {d.Code}
-                    Ticket: {d.TicketName}
-                    Date: {d.EventDate:dd MMM yyyy}, {DateTime.Today.Add(d.StartTime):hh:mm tt}
-                    {(d.Mode == "Online" ? "Join link" : "Venue")}: {d.Venue}
-
-                    Questions: {d.ContactEmail}
-                    """
-            };
-
-            using var client = new MailKit.Net.Smtp.SmtpClient();
-            client.Timeout = 10000;
-            await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls);
-            await client.AuthenticateAsync(_settings.Username, _settings.Password);
-            await client.SendAsync(new MailKit.SendRequest(message));
+            using var client = new SmtpClient { Timeout = 10000 };   // 10 second, atakna nahi chahiye
+            await client.ConnectAsync(_settings.Host, _settings.Port, socket);
+            if (!string.IsNullOrEmpty(_settings.UserName))
+                await client.AuthenticateAsync(_settings.UserName, _settings.Password);
+            await client.SendAsync(message);
             await client.DisconnectAsync(true);
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Confirmation email failed for {Code}.", d.Code);
+            _logger.LogError(ex, "Failed to send email to {Email}.", toEmail);
             return false;
         }
     }

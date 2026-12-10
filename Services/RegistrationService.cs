@@ -1,4 +1,7 @@
-﻿using System.Security.Cryptography;
+﻿using System.Net;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using EventMgmtRegn.Extensions;
 using EventMgmtRegn.Interfaces;
 using EventMgmtRegn.Models.Entities;
 using EventMgmtRegn.Models.ViewModels;
@@ -7,124 +10,165 @@ namespace EventMgmtRegn.Services;
 
 public class RegistrationService : IRegistrationService
 {
-    private const string TicketKey = "ticketCategoryId";
+    private static readonly Regex CodeFormat = new(@"\AREG-[A-Z0-9]{6}\z", RegexOptions.Compiled);
 
     private readonly IPublicEventService _public;
     private readonly IRegistrationRepository _registrations;
     private readonly IEmailService _email;
 
-    public RegistrationService(IPublicEventService publicEvents,
-        IRegistrationRepository registrations, IEmailService email)
+    public RegistrationService(IPublicEventService publicEvents, IRegistrationRepository registrations,
+                               IEmailService email)
     {
         _public = publicEvents;
         _registrations = registrations;
         _email = email;
     }
 
-    public async Task<RegisterOutcome> RegisterAsync(string slug, IFormCollection form)
+    public async Task<RegistrationOutcome> RegisterAsync(string slug, int ticketCategoryId,
+        IFormCollection form, string baseUrl)
     {
         var page = await _public.GetPageAsync(slug);
-        if (page is null) return new RegisterOutcome();
+        if (page is null) return new RegistrationOutcome(false, NotFound: true);
 
-        var input = ReadInput(page.FormFields, form);
-        page.Input = input;
-        if (!page.Availability.IsOpen) return new RegisterOutcome(page);
+        // Form ke jawab check karo, aur galti par dobara dikhane ke liye page me rakh do
+        var submission = FormSubmissionValidator.Validate(page.FormFields, form);
+        page.FormValues = submission.Values;
+        page.FormErrors = submission.Errors;
+        page.SelectedTicketId = ticketCategoryId == 0 ? null : ticketCategoryId;
 
-        foreach (var f in page.FormFields)
+        // 1) Registration khuli hai?
+        if (!page.Availability.IsOpen)
         {
-            var key = $"f_{f.Id}";
-            var values = input.Values.GetValueOrDefault(key) ?? Array.Empty<string>();
-            var error = RegistrationFormValidator.Check(f, values);
-            if (error != null) input.Errors[key] = error;
+            page.SubmitError = page.Availability.Message;
+            return new RegistrationOutcome(false, Page: page);
         }
 
-        var ticket = page.Categories.FirstOrDefault(c => c.Id.ToString() == input.Value(TicketKey));
-        if (ticket is null) input.Errors[TicketKey] = "Select a ticket category.";
+        // 2) Ticket sahi hai aur seat hai?
+        var ticket = page.Categories.FirstOrDefault(c => c.Id == ticketCategoryId);
+        if (ticket is null)
+            page.SubmitError = "Choose a ticket category.";
+        else if (RegistrationRules.SeatsFor(page.Event, ticket) <= 0)
+            page.SubmitError = "This ticket category is sold out.";
 
-        if (ticket is null || input.Errors.Count > 0) return new RegisterOutcome(page);
-
-        string? System(string systemKey)
+        if (!submission.IsValid || page.SubmitError != null
+            || string.IsNullOrWhiteSpace(submission.FullName) || string.IsNullOrWhiteSpace(submission.Email))
         {
-            var f = page.FormFields.FirstOrDefault(x => x.SystemKey == systemKey);
-            if (f is null) return null;
-            var v = input.Value($"f_{f.Id}");
-            return v.Length == 0 ? null : v;
+            page.SubmitError ??= "Please correct the highlighted fields.";
+            return new RegistrationOutcome(false, Page: page);
         }
 
-        var registration = new NewRegistration
-        {
-            EventId = page.Event.Id,
-            TicketCategoryId = ticket.Id,
-            FullName = System("FullName")!,
-            Email = System("Email")!.ToLowerInvariant(),
-            Phone = System("Phone"),
-            Answers = page.FormFields
-                .Where(f => f.SystemKey is null && input.Values.ContainsKey($"f_{f.Id}"))
-                .Select(f => new AnswerItem(f.Id, f.Label, string.Join(", ", input.Values[$"f_{f.Id}"])))
-                .ToList()
-        };
-
-        var result = 0;
+        // 3) Save. Asli faisla SQL transaction karta hai (upar ki checking sirf jaldi message ke liye).
+        var id = 0;
+        var code = string.Empty;
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            registration.Code = NewCode();
-            result = await _registrations.CreateAsync(registration);
-            if (result != -6) break;   // -6 = code repeat, naya code banao
+            code = NewCode();
+            id = await _registrations.CreateAsync(new NewRegistration
+            {
+                EventId = page.Event.Id,
+                TicketCategoryId = ticketCategoryId,
+                Code = code,
+                FullName = submission.FullName,
+                Email = submission.Email,
+                Phone = submission.Phone,
+                Answers = submission.Answers
+            });
+            if (id != -6) break;   // -6: code ki takkar, naya code banao
         }
 
-        if (result > 0)
+        if (id <= 0) return await FailFromSqlAsync(slug, page, id);
+
+        // 4) Confirmation email. Fail ho to bhi registration safe hai.
+        var emailSent = false;
+        var receipt = await _registrations.GetByCodeAsync(code);
+        if (receipt != null)
         {
-            var details = await _registrations.GetByCodeAsync(page.Event.Slug, registration.Code);
-            var sent = details != null && await _email.SendRegistrationConfirmationAsync(details);
-            return new RegisterOutcome(Code: registration.Code, EmailSent: sent);
+            var ticketUrl = $"{baseUrl}/event/{receipt.Slug}/registered/{receipt.RegistrationCode}";
+            emailSent = await _email.SendAsync(receipt.Email, receipt.FullName,
+                $"Registration confirmed: {receipt.EventName}", BuildEmail(receipt, ticketUrl));
         }
 
-        // Seats badal gayi ho sakti hain, page dobara load karo
-        var fresh = await _public.GetPageAsync(slug);
-        if (fresh is null) return new RegisterOutcome();
-
-        input.GeneralError = result switch
-        {
-            -1 => "Registration is not open right now.",
-            -2 => "Sorry, this event is full.",
-            -3 => "That ticket category is no longer available.",
-            -4 => "Sorry, that ticket category just sold out. Choose another one.",
-            -5 => "This email is already registered for this event.",
-            _ => "Registration could not be completed. Please try again."
-        };
-        fresh.Input = input;
-        return new RegisterOutcome(fresh);
+        return new RegistrationOutcome(true, code, emailSent);
     }
 
-    public Task<RegistrationDetails?> GetConfirmationAsync(string slug, string code) =>
-        code.Length == 10
-            ? _registrations.GetByCodeAsync(slug, code)
-            : Task.FromResult<RegistrationDetails?>(null);
-
-    // Sirf form ke apne fields padhte hain, baaki posted keys ignore
-    private static RegistrationInput ReadInput(List<FormField> fields, IFormCollection form)
+    public async Task<RegistrationReceipt?> GetReceiptAsync(string slug, string code)
     {
-        var input = new RegistrationInput();
-        var keys = fields.Select(f => $"f_{f.Id}").Append(TicketKey);
+        code = (code ?? string.Empty).Trim().ToUpperInvariant();
+        if (!CodeFormat.IsMatch(code)) return null;
 
-        foreach (var key in keys)
-        {
-            var values = form[key].ToArray()
-                .Select(v => (v ?? string.Empty).Replace("\r\n", "\n").Trim())
-                .Where(v => v.Length > 0)
-                .ToArray();
-            if (values.Length > 0) input.Values[key] = values;
-        }
-        return input;
+        var receipt = await _registrations.GetByCodeAsync(code);
+
+        // Code kisi aur event ka ho to bhi nahi dikhana
+        return receipt != null && string.Equals(receipt.Slug, slug, StringComparison.OrdinalIgnoreCase)
+            ? receipt : null;
     }
 
-    // Jaise EV-7KQ2M9X. 0/O aur 1/I nahi, taaki padhne me galti na ho
+    // SQL ne mana kiya (kisi aur ne usi pal seat le li, ya registration band ho gayi)
+    private async Task<RegistrationOutcome> FailFromSqlAsync(string slug, LandingPageViewModel stale, int code)
+    {
+        var page = await _public.GetPageAsync(slug);   // taaza seats dikhane ke liye
+        if (page is null) return new RegistrationOutcome(false, NotFound: true);
+
+        page.FormValues = stale.FormValues;
+        page.FormErrors = stale.FormErrors;
+        page.SelectedTicketId = stale.SelectedTicketId;
+
+        switch (code)
+        {
+            case -2:
+                page.SubmitError = "Sorry, the event has just sold out.";
+                break;
+            case -3:
+                page.SubmitError = "Sorry, this ticket category has just sold out. Please choose another ticket.";
+                break;
+            case -4:
+                var emailField = page.FormFields.FirstOrDefault(f => f.SystemKey == "Email");
+                if (emailField != null)
+                    page.FormErrors[emailField.Id] = "This email is already registered for this event.";
+                page.SubmitError = "You have already registered with this email.";
+                break;
+            case -5:
+                page.SubmitError = "Choose a valid ticket category.";
+                break;
+            default:
+                page.SubmitError = "Registration is not open right now.";
+                break;
+        }
+
+        return new RegistrationOutcome(false, Page: page);
+    }
+
+    // REG-8K3M2Q: 10 akshar (column CHAR(10)). I, L, O, 0, 1 nahi, padhne me confuse karte hain.
     private static string NewCode()
     {
-        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        var part = new char[7];
-        for (var i = 0; i < part.Length; i++)
-            part[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
-        return "EV-" + new string(part);
+        const string alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        var chars = new char[6];
+        for (var i = 0; i < chars.Length; i++)
+            chars[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
+        return "REG-" + new string(chars);
+    }
+
+    // Email me user ka diya text HTML-encode hota hai, warna koi HTML daal sakta hai
+    private static string BuildEmail(RegistrationReceipt r, string ticketUrl)
+    {
+        static string E(string? s) => WebUtility.HtmlEncode(s ?? string.Empty);
+
+        var start = DateTime.Today.Add(r.StartTime).ToString("hh:mm tt");
+        var end = DateTime.Today.Add(r.EndTime).ToString("hh:mm tt");
+
+        return $"""
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#212529;">
+          <h2 style="color:#4f46e5;">You are registered!</h2>
+          <p>Hi {E(r.FullName)}, your registration for <strong>{E(r.EventName)}</strong> is confirmed.</p>
+          <table style="border-collapse:collapse;width:100%;">
+            <tr><td style="padding:6px 0;color:#6c757d;">Registration ID</td><td style="padding:6px 0;"><strong>{E(r.RegistrationCode)}</strong></td></tr>
+            <tr><td style="padding:6px 0;color:#6c757d;">Ticket</td><td style="padding:6px 0;">{E(r.TicketName)}</td></tr>
+            <tr><td style="padding:6px 0;color:#6c757d;">Date</td><td style="padding:6px 0;">{r.EventDate:dddd, dd MMM yyyy}, {start} - {end}</td></tr>
+            <tr><td style="padding:6px 0;color:#6c757d;">{E(r.Mode)}</td><td style="padding:6px 0;">{E(r.Venue)}</td></tr>
+          </table>
+          <p><a href="{E(ticketUrl)}" style="background:#4f46e5;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">View your registration</a></p>
+          <p style="color:#6c757d;font-size:13px;">Questions? Contact {E(r.OrganizerName)} at {E(r.ContactEmail)}.</p>
+        </div>
+        """;
     }
 }

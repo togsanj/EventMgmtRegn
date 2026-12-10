@@ -116,5 +116,10 @@ public class LandingPageViewModel
     public List<TicketCategory> Categories { get; set; } = new();
     public RegistrationAvailability Availability { get; set; } = new(RegistrationState.NotConfigured, "", 0);
 
-    public RegistrationInput Input { get; set; } = new();
+    // Registration galat hone par form dobara dikhane ke liye
+    public Dictionary<int, string[]> FormValues { get; set; } = new();
+    public Dictionary<int, string> FormErrors { get; set; } = new();
+    public int? SelectedTicketId { get; set; }
+    public string? SubmitError { get; set; }
+
 }

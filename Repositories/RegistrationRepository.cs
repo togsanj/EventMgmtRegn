@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using EventMgmtRegn.Data;
+using EventMgmtRegn.Extensions;
 using EventMgmtRegn.Interfaces;
+using EventMgmtRegn.Models.Entities;
 using EventMgmtRegn.Models.ViewModels;
 using Microsoft.Data.SqlClient;
 
@@ -32,41 +34,49 @@ public class RegistrationRepository : IRegistrationRepository
             P("@OrganizationId", organizationId),
             P("@Top", top));
 
-    public async Task<int> CreateAsync(NewRegistration x) =>
+    public async Task<int> CreateAsync(NewRegistration r) =>
         await _db.ScalarAsync<int>(Proc,
             P("@Action", "CREATE"),
-            P("@EventId", x.EventId),
-            P("@TicketCategoryId", x.TicketCategoryId),
-            P("@RegistrationCode", x.Code),
-            P("@FullName", x.FullName),
-            P("@Email", x.Email),
-            P("@Phone", x.Phone),
-            P("@AnswersJson", JsonSerializer.Serialize(x.Answers)));
+            P("@EventId", r.EventId),
+            P("@TicketCategoryId", r.TicketCategoryId),
+            P("@RegistrationCode", r.Code),
+            P("@FullName", r.FullName),
+            P("@Email", r.Email),
+            P("@Phone", r.Phone),
+            P("@AnswersJson", JsonSerializer.Serialize(r.Answers)),
+            P("@Now", AppClock.Now));   // window ka faisla IST me, SQL isi time se compare karta hai
 
-    public async Task<RegistrationDetails?> GetByCodeAsync(string slug, string code)
+    public async Task<RegistrationReceipt?> GetByCodeAsync(string code)
     {
-        var list = await _db.QueryAsync(Proc, MapDetails,
-            P("@Action", "GET_BY_CODE"), P("@Slug", slug), P("@RegistrationCode", code));
+        var list = await _db.QueryAsync(Proc, MapReceipt,
+            P("@Action", "GET_BY_CODE"), P("@RegistrationCode", code));
         return list.FirstOrDefault();
     }
 
-    private static RegistrationDetails MapDetails(SqlDataReader r)
+    private static RegistrationReceipt MapReceipt(SqlDataReader r)
     {
         string? S(string c) { var i = r.GetOrdinal(c); return r.IsDBNull(i) ? null : r.GetString(i); }
 
-        return new RegistrationDetails
+        return new RegistrationReceipt
         {
-            Code = r.GetString(r.GetOrdinal("RegistrationCode")),
+            Id = r.GetInt32(r.GetOrdinal("Id")),
+            RegistrationCode = r.GetString(r.GetOrdinal("RegistrationCode")).Trim(),
             FullName = r.GetString(r.GetOrdinal("FullName")),
             Email = r.GetString(r.GetOrdinal("Email")),
-            TicketName = r.GetString(r.GetOrdinal("TicketName")),
+            Phone = S("Phone"),
+            CreatedAt = r.GetDateTime(r.GetOrdinal("CreatedAt")),
+            EventId = r.GetInt32(r.GetOrdinal("EventId")),
             EventName = r.GetString(r.GetOrdinal("EventName")),
             Slug = r.GetString(r.GetOrdinal("Slug")),
             EventDate = r.GetDateTime(r.GetOrdinal("EventDate")),
             StartTime = r.GetTimeSpan(r.GetOrdinal("StartTime")),
+            EndTime = r.GetTimeSpan(r.GetOrdinal("EndTime")),
             Mode = r.GetString(r.GetOrdinal("Mode")),
             Venue = S("Venue"),
-            ContactEmail = S("ContactEmail")
+            OrganizerName = S("OrganizerName"),
+            ContactEmail = S("ContactEmail"),
+            ContactPhone = S("ContactPhone"),
+            TicketName = r.GetString(r.GetOrdinal("TicketName"))
         };
     }
 }

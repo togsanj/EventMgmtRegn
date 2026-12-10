@@ -1,8 +1,7 @@
-﻿using EventMgmtRegn.Models.ViewModels;
-
-namespace EventMgmtRegn.Interfaces;
+﻿namespace EventMgmtRegn.Interfaces;
 
 public interface IEmailService
 {
-    Task<bool> SendRegistrationConfirmationAsync(RegistrationDetails details);
+    /// true agar email nikal gaya. Fail hone par exception nahi, false deta hai.
+    Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody);
 }

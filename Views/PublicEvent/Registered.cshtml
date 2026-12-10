@@ -1,0 +1,69 @@
+﻿@model EventMgmtRegn.Models.ViewModels.RegistrationReceipt
+@using EventMgmtRegn.Extensions
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Registration confirmed";
+    var emailSent = TempData["EmailSent"] as bool?;
+    var registeredOn = AppClock.FromUtc(Model.CreatedAt);
+}
+
+<div class="container py-5" style="max-width:720px;">
+    <div class="text-center mb-4">
+        <div class="display-3 text-success">&#10004;</div>
+        <h2>You are registered!</h2>
+        @if (emailSent == true)
+        {
+            <p class="text-muted mb-0">We have sent a confirmation email to @Model.MaskedEmail.</p>
+        }
+        else
+        {
+            <p class="text-muted mb-0">Keep this page or your registration ID safe. You will need it at the event.</p>
+        }
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <div class="text-muted small">Registration ID</div>
+                <div class="display-6 fw-bold" style="font-family:monospace;letter-spacing:.1em;">@Model.RegistrationCode</div>
+            </div>
+
+            <h4 class="mb-3">@Model.EventName</h4>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Name</dt>
+                <dd class="col-sm-8">@Model.FullName</dd>
+
+                <dt class="col-sm-4">Email</dt>
+                <dd class="col-sm-8">@Model.MaskedEmail</dd>
+
+                <dt class="col-sm-4">Ticket</dt>
+                <dd class="col-sm-8">@Model.TicketName</dd>
+
+                <dt class="col-sm-4">Date</dt>
+                <dd class="col-sm-8">
+                    @Model.EventDate.ToString("dddd, dd MMM yyyy"),
+                    @DateTime.Today.Add(Model.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(Model.EndTime).ToString("hh:mm tt")
+                </dd>
+
+                <dt class="col-sm-4">@Model.Mode</dt>
+                <dd class="col-sm-8">@Model.Venue</dd>
+
+                <dt class="col-sm-4">Registered on</dt>
+                <dd class="col-sm-8">@registeredOn.ToString("dd MMM yyyy, hh:mm tt")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 no-print">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+        <a href="/event/@Model.Slug" class="btn btn-outline-secondary">Back to event page</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ContactEmail))
+    {
+        <p class="text-center text-muted small mt-4 mb-0">
+            Questions? Contact @Model.OrganizerName at @Model.ContactEmail.
+        </p>
+    }
+</div>
