@@ -1,0 +1,145 @@
+﻿@model EventMgmtRegn.Models.ViewModels.LandingPageViewModel
+@{
+    var ev = Model.Event;
+    var isModern = Model.Template == "modern";
+    var hero = Model.HeroImage;
+    var classicHero = !isModern && !string.IsNullOrEmpty(hero);
+    var heroStyle = classicHero ? $"background-image:url('{hero}')" : "";
+}
+
+<div class="landing tpl-@Model.Template" data-bs-theme="@(Model.TextColor == "#ffffff" ? "dark" : "light")"
+     style="--lp-primary:@Model.Primary;--lp-on-primary:@Model.OnPrimary;--lp-bg:@Model.Background;--lp-text:@Model.TextColor;--lp-font:'@Model.Font';">
+
+    <header class="lp-hero @(classicHero ? "has-image" : "")" style="@heroStyle">
+        <div class="lp-hero-inner">
+            @if (!string.IsNullOrEmpty(ev.LogoPath))
+            {
+                <img src="@ev.LogoPath" alt="Event logo" class="lp-logo" />
+            }
+            <h1>@Model.Heading</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Page.Tagline))
+            {
+                <p class="lp-tagline">@Model.Page.Tagline</p>
+            }
+            <ul class="lp-meta">
+                <li>@ev.EventDate.ToString("dd MMM yyyy")</li>
+                <li>@DateTime.Today.Add(ev.StartTime).ToString("hh:mm tt") - @DateTime.Today.Add(ev.EndTime).ToString("hh:mm tt")</li>
+                <li>@ev.Mode</li>
+            </ul>
+            <a href="#register" class="lp-btn">Register now</a>
+        </div>
+        @if (isModern && !string.IsNullOrEmpty(hero))
+        {
+            <img src="@hero" alt="Event banner" class="lp-hero-img" />
+        }
+    </header>
+
+    <div class="lp-body">
+        @foreach (var s in Model.Sections)
+        {
+            <section class="lp-section" id="section-@s.Id">
+                <h2 class="lp-title">@s.Title</h2>
+
+                @if (!string.IsNullOrEmpty(s.ImagePath))
+                {
+                    <img src="@s.ImagePath" alt="@s.Title" class="lp-section-img" />
+                }
+                @if (!string.IsNullOrWhiteSpace(s.Body))
+                {
+                    <p class="lp-text">@s.Body</p>
+                }
+
+                @switch (s.SectionType)
+                {
+                    case "Highlights":
+                    case "Speakers":
+                    case "Sponsors":
+                        <div class="lp-grid">
+                            @foreach (var it in s.Items)
+                            {
+                                <div class="lp-card">
+                                    <strong>@it.Title</strong>
+                                    @if (!string.IsNullOrWhiteSpace(it.Subtitle))
+                                    {
+                                        <div class="lp-sub">@it.Subtitle</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(it.Text))
+                                    {
+                                        <p class="lp-text mb-0 mt-2">@it.Text</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        break;
+
+                    case "Schedule":
+                        <ul class="lp-schedule">
+                            @foreach (var it in s.Items)
+                            {
+                                <li>
+                                    <span class="lp-time">@it.Subtitle</span>
+                                    <div>
+                                        <strong>@it.Title</strong>
+                                        @if (!string.IsNullOrWhiteSpace(it.Text))
+                                        {
+                                            <p class="lp-text mb-0">@it.Text</p>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                        break;
+
+                    case "FAQ":
+                        <div class="lp-faq">
+                            @foreach (var it in s.Items)
+                            {
+                                <details>
+                                    <summary>@it.Title</summary>
+                                    <p class="lp-text mb-0 mt-2">@it.Text</p>
+                                </details>
+                            }
+                        </div>
+                        break;
+                }
+            </section>
+        }
+
+        @* <section class="lp-section" id="register">
+            <h2 class="lp-title">Register</h2>
+            @if (Model.IsPreview)
+            {
+                <div class="lp-card">The registration form and ticket categories will appear here once you set them up in the next steps.</div>
+            }
+             Step 6 me yahan asli registration form aayega 
+        </section> *@
+
+    @* <section class="lp-section" id="register">
+        <h2 class="lp-title">Register</h2>
+        @if (Model.IsPreview)
+        {
+            <div class="lp-card">
+                @if (Model.FormFields.Any())
+                {
+                    <fieldset disabled>
+                        <partial name="_RegistrationForm" model="Model.FormFields" />
+                        <button type="button" class="lp-btn">Register</button>
+                    </fieldset>
+                    <p class="lp-sub mt-3 mb-0">Preview only. Ticket categories and the live Register button come in the next steps.</p>
+                }
+                else
+                {
+                    <p class="mb-0">The registration form will appear here.</p>
+                }
+            </div>
+        }
+        @* Step 6 me yahan asli registration form aayega 
+    </section> *@
+
+        <section class="lp-section" id="register">
+            <h2 class="lp-title">Register</h2>
+            <partial name="_RegisterBox" model="Model" />
+        </section>
+
+    </div>
+</div>

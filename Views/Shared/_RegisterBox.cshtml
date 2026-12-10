@@ -1,0 +1,74 @@
+﻿@using EventMgmtRegn.Models
+@using EventMgmtRegn.Services
+@model EventMgmtRegn.Models.ViewModels.LandingPageViewModel
+@{
+    var ev = Model.Event;
+    var a = Model.Availability;
+    var cats = Model.Categories;
+    var input = Model.Input;
+    var showSeats = Model.IsPreview
+        || a.State is RegistrationState.Open or RegistrationState.NotStarted or RegistrationState.SoldOut;
+    var showForm = a.IsOpen || Model.IsPreview;
+    ViewData["RegInput"] = input;
+}
+
+<div class="lp-card">
+    <p class="fw-semibold mb-3">@a.Message</p>
+
+    @if (input.GeneralError != null)
+    {
+        <div class="alert alert-danger">@input.GeneralError</div>
+    }
+    else if (input.Errors.Any())
+    {
+        <div class="alert alert-danger">Please correct the highlighted fields.</div>
+    }
+
+    @if (showSeats && cats.Any())
+    {
+        <ul class="list-unstyled mb-3">
+            @foreach (var c in cats)
+            {
+                var left = RegistrationRules.SeatsFor(ev, c);
+                <li class="d-flex justify-content-between border-bottom py-1">
+                    <span>@c.Name</span>
+                    <span class="lp-sub">@(left == 0 ? "Sold out" : $"{left} seats left")</span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (showForm)
+    {
+        <form id="registerForm" method="post" asp-controller="PublicEvent" asp-action="Register"
+              asp-route-slug="@ev.Slug" asp-fragment="register">
+            <fieldset disabled="@Model.IsPreview">
+                <partial name="_RegistrationForm" model="Model.FormFields" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="ticketCategoryId">Ticket category *</label>
+                    <select class="form-select" id="ticketCategoryId" name="ticketCategoryId" required>
+                        <option value="">Select a ticket...</option>
+                        @foreach (var c in cats)
+                        {
+                            var left = RegistrationRules.SeatsFor(ev, c);
+                            <option value="@c.Id" disabled="@(left == 0)"
+                                    selected="@(input.Value("ticketCategoryId") == c.Id.ToString())">@c.Name@(left == 0 ? " (sold out)" : "")</option>
+                        }
+                    </select>
+                    @if (input.Error("ticketCategoryId") is string ticketError)
+                    {
+                        <div class="text-danger small">@ticketError</div>
+                    }
+                </div>
+
+                <button type="submit" class="lp-btn">Register</button>
+            </fieldset>
+        </form>
+
+        @if (Model.IsPreview)
+        {
+            <p class="lp-sub mt-3 mb-0">Preview only. This form works once the event is published.</p>
+        }
+    }
+</div>

@@ -1,0 +1,20 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.LandingPageViewModel
+@{
+    ViewData["Title"] = "Preview";
+}
+
+@section Head {
+    <link rel="stylesheet" href="@LandingPageOptions.FontUrl(Model.Font)" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+}
+
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Preview only. Visitors cannot see this page until you publish the event.</span>
+    <a asp-action="Edit" asp-route-eventId="@Model.Event.Id" class="btn btn-sm btn-primary">Back to editor</a>
+</div>
+
+<div class="border rounded overflow-hidden mb-4">
+    <partial name="_EventLanding" model="Model" />
+</div>
+

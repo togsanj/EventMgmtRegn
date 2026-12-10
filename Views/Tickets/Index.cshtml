@@ -1,0 +1,124 @@
+﻿@using EventMgmtRegn.Models
+@using EventMgmtRegn.Services
+@model EventMgmtRegn.Models.ViewModels.TicketsPageViewModel
+@{
+    ViewData["Title"] = "Tickets and capacity";
+    var ev = Model.Event;
+    var a = Model.Availability;
+    var statusClass = a.State switch
+    {
+        RegistrationState.Open => "alert-success",
+        RegistrationState.NotStarted => "alert-info",
+        RegistrationState.NotConfigured => "alert-warning",
+        _ => "alert-secondary"
+    };
+}
+
+<div class="mb-3">
+    <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id" class="small">&larr; Back to event</a>
+    <h3 class="mb-0">Tickets and capacity: @ev.Name</h3>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="alert @statusClass"><strong>Registration status:</strong> @a.Message</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted">Registered</div>
+                <div class="display-6">@ev.RegistrationCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted">Total capacity</div>
+                <div class="display-6">@Model.EffectiveCapacity</div>
+                <div class="small text-muted">Lower of the event maximum and the sum of all categories</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted">Seats left</div>
+                <div class="display-6">@Model.SeatsLeft</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Ticket categories</div>
+
+            @if (Model.Categories.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Category</th><th class="text-end">Seats</th><th class="text-end">Registered</th><th class="text-end">Seats left</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@c.Name</td>
+                                    <td class="text-end">@c.Quantity</td>
+                                    <td class="text-end">@c.RegisteredCount</td>
+                                    <td class="text-end">@RegistrationRules.SeatsFor(ev, c)</td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end gap-1">
+                                            <a asp-action="EditCategory" asp-route-eventId="@ev.Id" asp-route-id="@c.Id"
+                                               class="btn btn-sm btn-outline-primary">Edit</a>
+                                            <form asp-action="DeleteCategory" asp-route-eventId="@ev.Id" asp-route-id="@c.Id" method="post"
+                                                  onsubmit="return confirm('Delete this ticket category?');">
+                                                <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer small text-muted">
+                    Seats left is also limited by the event maximum on the right.
+                </div>
+            }
+            else
+            {
+                <div class="card-body text-center py-4">
+                    <p class="text-muted mb-0">No ticket categories yet. Add one such as General, Student Pass or VIP.</p>
+                </div>
+            }
+
+            <div class="card-footer">
+                <a asp-action="EditCategory" asp-route-eventId="@ev.Id" class="btn btn-primary">+ Add ticket category</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Registration window and limit</div>
+            <div class="card-body">
+                <form asp-action="SaveSettings" asp-route-eventId="@ev.Id" method="post">
+                    <partial name="_SettingsForm" model="Model.Settings" />
+                    <button type="submit" class="btn btn-primary w-100">Save settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,124 @@
+﻿@model EventMgmtRegn.Models.ViewModels.PublishPanelViewModel
+@{
+    ViewData["Title"] = "Publish event";
+    var ev = Model.Event;
+    var published = ev.Status == "Published";
+    var url = $"{Context.Request.Scheme}://{Context.Request.Host}{Model.PublicPath}";
+}
+
+<div class="mb-3">
+    <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id" class="small">&larr; Back to event</a>
+    <h3 class="mb-0">Publish: @ev.Name <partial name="_StatusBadge" model="ev.Status" /></h3>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Public link</div>
+            <div class="card-body">
+                <div class="input-group mb-2">
+                    <input id="publicUrl" class="form-control" readonly value="@url" />
+                    <button type="button" id="copyBtn" class="btn btn-outline-secondary">Copy</button>
+                    @if (published)
+                    {
+                        <a href="@Model.PublicPath" target="_blank" class="btn btn-primary">Open page</a>
+                    }
+                </div>
+                @if (published)
+                {
+                    <div class="small text-success">Live. Anyone with this link can view the page and register.</div>
+                }
+                else
+                {
+                    <div class="small text-muted">Not live yet. The link starts working once you publish.</div>
+                }
+                <div class="small mt-2"><strong>Registration:</strong> @Model.Availability.Message</div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Before you publish</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var item in Model.Checklist)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <span class="@(item.Done ? "text-success" : "text-danger")">@(item.Done ? "✔" : "✘")</span>
+                            <span class="fw-semibold ms-1">@item.Label</span>
+                            @if (!item.Required)
+                            {
+                                <span class="badge bg-light text-dark border ms-1">Optional</span>
+                            }
+                            @if (!string.IsNullOrEmpty(item.Hint))
+                            {
+                                <div class="small text-muted">@item.Hint</div>
+                            }
+                        </div>
+                        <a href="@item.Url" class="btn btn-sm btn-outline-primary">@(item.Done ? "Review" : "Fix")</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Visibility</div>
+            <div class="card-body">
+                @if (published)
+                {
+                    <p class="small text-muted">The event is live. Unpublishing hides the page, but existing registrations are kept.</p>
+                    <form asp-action="Unpublish" asp-route-eventId="@ev.Id" method="post"
+                          onsubmit="return confirm('Unpublish this event? The public link will stop working.');">
+                        <button class="btn btn-outline-warning w-100">Unpublish event</button>
+                    </form>
+                }
+                else if (ev.Status == "Draft" || ev.Status == "Unpublished")
+                {
+                    <p class="small text-muted">Publishing makes the landing page and registration form available to anyone with the link.</p>
+                    <form asp-action="Publish" asp-route-eventId="@ev.Id" method="post">
+                        <button class="btn btn-success w-100" disabled="@(!Model.CanPublish)">Publish event</button>
+                    </form>
+                    @if (!Model.CanPublish)
+                    {
+                        <div class="small text-danger mt-2">Complete the required steps in the checklist first.</div>
+                    }
+                }
+                else
+                {
+                    <p class="mb-0 text-muted">This event is @ev.Status.ToLower() and cannot be published.</p>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Registrations</div>
+            <div class="card-body">
+                @if (ev.RegistrationClosed)
+                {
+                    <p class="small text-muted">Registrations are closed manually. Visitors can see the page but cannot register.</p>
+                    <form asp-action="ReopenRegistrations" asp-route-eventId="@ev.Id" method="post">
+                        <button class="btn btn-outline-success w-100">Reopen registrations</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted">Close registrations to stop new sign-ups now. The page stays visible. They also close automatically when seats run out or the closing time passes.</p>
+                    <form asp-action="CloseRegistrations" asp-route-eventId="@ev.Id" method="post"
+                          onsubmit="return confirm('Close registrations now?');">
+                        <button class="btn btn-outline-danger w-100">Close registrations</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/publish.js" asp-append-version="true"></script>
+}

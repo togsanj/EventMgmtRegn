@@ -1,0 +1,38 @@
+﻿@model IEnumerable<EventMgmtRegn.Models.Entities.Event>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th class="text-end">Registrations</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ev in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@ev.Name</div>
+                        <div class="small text-muted">/event/@ev.Slug</div>
+                    </td>
+                    <td>
+                        @ev.EventDate.ToString("dd MMM yyyy")
+                        <div class="small text-muted">@DateTime.Today.Add(ev.StartTime).ToString("hh:mm tt")</div>
+                    </td>
+                    <td>@ev.Mode</td>
+                    <td><partial name="_StatusBadge" model="ev.Status" /></td>
+                    <td class="text-end">@ev.RegistrationCount</td>
+                    <td class="text-end">
+                        <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id"
+                           class="btn btn-sm btn-outline-primary">Manage</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

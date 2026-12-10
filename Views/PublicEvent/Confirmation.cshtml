@@ -1,0 +1,38 @@
+﻿@model EventMgmtRegn.Models.ViewModels.RegistrationDetails
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Registration confirmed";
+    var emailSent = TempData["EmailSent"] as bool?;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <h3 class="text-success">You are registered!</h3>
+                    <p>@Model.FullName, your seat for <strong>@Model.EventName</strong> is confirmed.</p>
+
+                    <div class="text-muted small">Registration ID</div>
+                    <div class="fs-3 fw-bold mb-3">@Model.Code</div>
+
+                    <p class="mb-1">Ticket: <strong>@Model.TicketName</strong></p>
+                    <p class="mb-1">@Model.EventDate.ToString("dd MMM yyyy"), @DateTime.Today.Add(Model.StartTime).ToString("hh:mm tt")</p>
+                    <p class="mb-3">@(Model.Mode == "Online" ? "Join link" : "Venue"): @Model.Venue</p>
+
+                    @if (emailSent == true)
+                    {
+                        <div class="alert alert-success">A confirmation email was sent to @Model.Email.</div>
+                    }
+                    else if (emailSent == false)
+                    {
+                        <div class="alert alert-warning">We could not send the email. Please save your registration ID.</div>
+                    }
+
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+                    <a class="btn btn-primary" href="/event/@Model.Slug">Back to event</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

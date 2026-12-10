@@ -1,0 +1,114 @@
+﻿@using EventMgmtRegn.Models.ViewModels
+@model EventFormViewModel
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="ExistingBannerPath" />
+<input type="hidden" asp-for="ExistingLogoPath" />
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">1. Basic details</div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Category" class="form-label"></label>
+            <select asp-for="Category" asp-items="@(new SelectList(EventFormViewModel.Categories))" class="form-select">
+                <option value="">Select a category</option>
+            </select>
+            <span asp-validation-for="Category" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">2. Date and venue</div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="EventDate" class="form-label"></label>
+                <input asp-for="EventDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                <span asp-validation-for="EventDate" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" type="time" value='@Model.StartTime.ToString("hh\\:mm")' class="form-control" />
+                <span asp-validation-for="StartTime" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="EndTime" class="form-label"></label>
+                <input asp-for="EndTime" type="time" value='@Model.EndTime.ToString("hh\\:mm")' class="form-control" />
+                <span asp-validation-for="EndTime" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="Mode" class="form-label"></label>
+                <select asp-for="Mode" asp-items="@(new SelectList(EventFormViewModel.Modes))" class="form-select"></select>
+                <span asp-validation-for="Mode" class="text-danger"></span>
+            </div>
+            <div class="col-md-8 mb-3">
+                <label asp-for="Venue" id="venueLabel" class="form-label"></label>
+                <input asp-for="Venue" class="form-control" />
+                <span asp-validation-for="Venue" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">3. Organizer and contact</div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label asp-for="OrganizerName" class="form-label"></label>
+            <input asp-for="OrganizerName" class="form-control" />
+            <span asp-validation-for="OrganizerName" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="ContactEmail" class="form-label"></label>
+                <input asp-for="ContactEmail" class="form-control" />
+                <span asp-validation-for="ContactEmail" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="ContactPhone" class="form-label"></label>
+                <input asp-for="ContactPhone" class="form-control" maxlength="10" />
+                <span asp-validation-for="ContactPhone" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">4. Banner and logo</div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Banner" class="form-label"></label>
+                @if (!string.IsNullOrEmpty(Model.ExistingBannerPath))
+                {
+                    <div><img src="@Model.ExistingBannerPath" alt="Current banner" class="img-thumbnail mb-2" style="max-height:120px" /></div>
+                }
+                <input asp-for="Banner" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="form-text">JPG, PNG or WEBP, max 2 MB. Leave empty to keep the current image.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Logo" class="form-label"></label>
+                @if (!string.IsNullOrEmpty(Model.ExistingLogoPath))
+                {
+                    <div><img src="@Model.ExistingLogoPath" alt="Current logo" class="img-thumbnail mb-2" style="max-height:120px" /></div>
+                }
+                <input asp-for="Logo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="form-text">JPG, PNG or WEBP, max 2 MB.</div>
+            </div>
+        </div>
+    </div>
+</div>

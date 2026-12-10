@@ -1,0 +1,221 @@
+﻿/*body {
+}*/
+
+
+.landing {
+    font-family: var(--lp-font), system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--lp-bg);
+    color: var(--lp-text);
+    line-height: 1.6;
+}
+
+    .landing img {
+        max-width: 100%;
+    }
+
+.lp-btn {
+    display: inline-block;
+    background: var(--lp-primary);
+    color: var(--lp-on-primary);
+    padding: .75rem 1.6rem;
+    border-radius: .5rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .lp-btn:hover {
+        opacity: .9;
+        color: var(--lp-on-primary);
+    }
+
+/* Hero: primary color par button ko primary banate to dikhta hi nahi, isliye safed */
+.lp-hero {
+    position: relative;
+    padding: 4.5rem 1.25rem;
+    text-align: center;
+    background: var(--lp-primary) center / cover no-repeat;
+    color: var(--lp-on-primary);
+}
+
+    .lp-hero .lp-btn {
+        background: #fff;
+        color: #212529;
+    }
+
+    .lp-hero.has-image {
+        color: #fff;
+    }
+
+        .lp-hero.has-image::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, .5);
+        }
+
+.lp-hero-inner {
+    position: relative;
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.lp-hero h1 {
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-weight: 700;
+    margin: .5rem 0;
+}
+
+.lp-tagline {
+    font-size: 1.2rem;
+    opacity: .95;
+}
+
+.lp-logo {
+    max-height: 72px;
+    background: #fff;
+    border-radius: .5rem;
+    padding: .25rem;
+}
+
+.lp-meta {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    justify-content: center;
+}
+
+/* Modern template: text left, image right */
+.tpl-modern .lp-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2rem;
+    padding: 3.5rem 2rem;
+    text-align: left;
+}
+
+.tpl-modern .lp-hero-inner {
+    flex: 1 1 320px;
+    margin: 0;
+}
+
+.tpl-modern .lp-meta {
+    justify-content: flex-start;
+}
+
+.lp-hero-img {
+    position: relative;
+    flex: 1 1 320px;
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+
+.lp-body {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 3rem;
+}
+
+.lp-section {
+    padding: 1.75rem 0;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+    .lp-section:last-child {
+        border-bottom: 0;
+    }
+
+.lp-title {
+    color: var(--lp-primary);
+    font-weight: 700;
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+}
+
+.lp-text {
+    white-space: pre-line;
+}
+
+.lp-section-img {
+    width: 100%;
+    max-height: 340px;
+    object-fit: cover;
+    border-radius: .75rem;
+    margin-bottom: 1rem;
+}
+
+.lp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.lp-card {
+    border: 1px solid rgba(128, 128, 128, .3);
+    border-radius: .75rem;
+    padding: 1rem;
+    background: rgba(128, 128, 128, .06);
+}
+
+.lp-sub {
+    opacity: .75;
+    font-size: .9rem;
+}
+
+.lp-schedule {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+    .lp-schedule li {
+        display: flex;
+        gap: 1rem;
+        padding: .75rem 0;
+        border-bottom: 1px dashed rgba(128, 128, 128, .3);
+    }
+
+.lp-time {
+    flex: 0 0 120px;
+    font-weight: 600;
+    color: var(--lp-primary);
+}
+
+.lp-faq details {
+    border: 1px solid rgba(128, 128, 128, .3);
+    border-radius: .5rem;
+    padding: .75rem 1rem;
+    margin-bottom: .5rem;
+}
+
+.lp-faq summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+@media (max-width: 576px) {
+    .lp-schedule li {
+        flex-direction: column;
+        gap: .25rem;
+    }
+
+    .lp-time {
+        flex-basis: auto;
+    }
+}
+
+button.lp-btn {
+    border: 0;
+    cursor: pointer;
+}
+
+fieldset[disabled] .lp-btn {
+    opacity: .6;
+}
+

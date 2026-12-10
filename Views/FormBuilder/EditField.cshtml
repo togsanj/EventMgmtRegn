@@ -1,0 +1,95 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.FormFieldViewModel
+@{
+    var isNew = Model.Id == 0;
+    var isPhone = Model.SystemKey == "Phone";
+    ViewData["Title"] = isNew ? "Add field" : "Edit field";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a asp-action="Index" asp-route-eventId="@Model.EventId" class="small">&larr; Back to form builder</a>
+        <h3 class="mb-3">@(isNew ? "Add a custom field" : "Edit field")</h3>
+
+        <form asp-action="EditField" asp-route-eventId="@Model.EventId" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Label" class="form-label"></label>
+                        <input asp-for="Label" class="form-control" />
+                        <span asp-validation-for="Label" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FieldType" class="form-label"></label>
+                        @if (isPhone)
+                        {
+                            <input type="hidden" asp-for="FieldType" value="phone" />
+                            <input class="form-control" value="Phone (fixed)" disabled />
+                        }
+                        else
+                        {
+                            <select asp-for="FieldType" class="form-select">
+                                @foreach (var t in FormFieldOptions.Types)
+                                {
+                                    <option value="@t.Key">@t.DisplayName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="FieldType" class="text-danger"></span>
+                        }
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsRequired" class="form-check-input" />
+                        <label asp-for="IsRequired" class="form-check-label"></label>
+                    </div>
+
+                    <div id="optionsBlock" class="mb-3 d-none">
+                        <label asp-for="OptionsText" class="form-label"></label>
+                        <textarea asp-for="OptionsText" class="form-control" rows="5" placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+                        <div class="form-text">Dropdown and radio need at least 2 options, checkboxes at least 1.</div>
+                        <span asp-validation-for="OptionsText" class="text-danger"></span>
+                    </div>
+
+                    <div id="lengthBlock" class="row d-none">
+                        <div class="col-6 mb-3">
+                            <label asp-for="MinLength" class="form-label"></label>
+                            <input asp-for="MinLength" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="MinLength" class="text-danger"></span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="MaxLength" class="form-label"></label>
+                            <input asp-for="MaxLength" type="number" min="1" max="5000" class="form-control" />
+                            <span asp-validation-for="MaxLength" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div id="rangeBlock" class="row d-none">
+                        <div class="col-6 mb-3">
+                            <label asp-for="MinValue" class="form-label"></label>
+                            <input asp-for="MinValue" type="number" step="any" class="form-control" />
+                            <span asp-validation-for="MinValue" class="text-danger"></span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="MaxValue" class="form-label"></label>
+                            <input asp-for="MaxValue" type="number" step="any" class="form-control" />
+                            <span asp-validation-for="MaxValue" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">Save field</button>
+                <a asp-action="Index" asp-route-eventId="@Model.EventId" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/form-field-editor.js" asp-append-version="true"></script>
+}

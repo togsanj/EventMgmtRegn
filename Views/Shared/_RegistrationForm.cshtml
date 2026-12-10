@@ -1,0 +1,77 @@
+﻿@using EventMgmtRegn.Models.ViewModels
+@model IEnumerable<EventMgmtRegn.Models.Entities.FormField>
+@{
+    var input = ViewData["RegInput"] as RegistrationInput ?? new RegistrationInput();
+}
+
+@foreach (var f in Model)
+{
+    var id = $"f_{f.Id}";
+    var val = input.Value(id);
+    var error = input.Error(id);
+
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="@id">@f.Label@(f.IsRequired ? " *" : "")</label>
+
+        @switch (f.FieldType)
+        {
+            case "textarea":
+                <textarea class="form-control" id="@id" name="@id" rows="3" required="@f.IsRequired" minlength="@f.MinLength" maxlength="@f.MaxLength">@val</textarea>
+                break;
+
+            case "email":
+                <input type="email" class="form-control" id="@id" name="@id" value="@val" maxlength="200" required="@f.IsRequired" />
+                break;
+
+            case "phone":
+                <input type="tel" class="form-control" id="@id" name="@id" value="@val" maxlength="10"
+                       pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" required="@f.IsRequired" />
+                break;
+
+            case "number":
+                <input type="number" step="any" class="form-control" id="@id" name="@id" value="@val"
+                       min="@f.MinValue" max="@f.MaxValue" required="@f.IsRequired" />
+                break;
+
+            case "date":
+                <input type="date" class="form-control" id="@id" name="@id" value="@val" required="@f.IsRequired" />
+                break;
+
+            case "dropdown":
+                <select class="form-select" id="@id" name="@id" required="@f.IsRequired">
+                    <option value="">Select...</option>
+                    @foreach (var o in f.Options)
+                    {
+                        <option value="@o" selected="@(val == o)">@o</option>
+                    }
+                </select>
+                break;
+
+            case "radio":
+            case "checkbox":
+                var isRadio = f.FieldType == "radio";
+                var mustTick = f.IsRequired && (isRadio || f.Options.Count == 1);
+                <div>
+                    @for (var i = 0; i < f.Options.Count; i++)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="@f.FieldType" id="@($"{id}_{i}")" name="@id"
+                                   value="@f.Options[i]" checked="@input.Has(id, f.Options[i])" required="@mustTick" />
+                            <label class="form-check-label" for="@($"{id}_{i}")">@f.Options[i]</label>
+                        </div>
+                    }
+                </div>
+                break;
+
+            default:
+                <input type="text" class="form-control" id="@id" name="@id" value="@val"
+                       required="@f.IsRequired" minlength="@f.MinLength" maxlength="@f.MaxLength" />
+                break;
+        }
+
+        @if (error != null)
+        {
+            <div class="text-danger small">@error</div>
+        }
+    </div>
+}

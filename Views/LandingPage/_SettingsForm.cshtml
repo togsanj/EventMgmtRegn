@@ -1,0 +1,63 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.LandingSettingsViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Template" class="form-label"></label>
+    <select asp-for="Template" class="form-select">
+        @foreach (var t in LandingPageOptions.Templates)
+        {
+            <option value="@t">@LandingPageOptions.TemplateLabel(t)</option>
+        }
+    </select>
+    <span asp-validation-for="Template" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="HeadingText" class="form-label"></label>
+    <input asp-for="HeadingText" class="form-control" />
+    <div class="form-text">Leave empty to use the event name.</div>
+    <span asp-validation-for="HeadingText" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Tagline" class="form-label"></label>
+    <input asp-for="Tagline" class="form-control" />
+    <span asp-validation-for="Tagline" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-6 mb-3">
+        <label asp-for="PrimaryColor" class="form-label"></label>
+        <input asp-for="PrimaryColor" type="color" class="form-control form-control-color w-100" />
+        <span asp-validation-for="PrimaryColor" class="text-danger"></span>
+    </div>
+    <div class="col-6 mb-3">
+        <label asp-for="BackgroundColor" class="form-label"></label>
+        <input asp-for="BackgroundColor" type="color" class="form-control form-control-color w-100" />
+        <span asp-validation-for="BackgroundColor" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="FontFamily" class="form-label"></label>
+    <select asp-for="FontFamily" class="form-select">
+        @foreach (var f in LandingPageOptions.Fonts)
+        {
+            <option value="@f">@f</option>
+        }
+    </select>
+    <span asp-validation-for="FontFamily" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="HeroImage" class="form-label"></label>
+    @if (!string.IsNullOrEmpty(Model.ExistingHeroImagePath))
+    {
+        <div><img src="@Model.ExistingHeroImagePath" alt="Current hero image" class="img-thumbnail mb-2" style="max-height:100px" /></div>
+    }
+    <input asp-for="HeroImage" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <div class="form-text">JPG, PNG or WEBP, max 2 MB. If empty, the event banner is used.</div>
+</div>
+

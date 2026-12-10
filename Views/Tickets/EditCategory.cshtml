@@ -1,0 +1,39 @@
+﻿@model EventMgmtRegn.Models.ViewModels.TicketCategoryViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add ticket category" : "Edit ticket category";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <a asp-action="Index" asp-route-eventId="@Model.EventId" class="small">&larr; Back to tickets</a>
+        <h3 class="mb-3">@(Model.Id == 0 ? "Add ticket category" : "Edit ticket category")</h3>
+
+        <form asp-action="EditCategory" asp-route-eventId="@Model.EventId" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="General, Student Pass, VIP" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity" type="number" min="1" class="form-control" />
+                        <span asp-validation-for="Quantity" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save category</button>
+                <a asp-action="Index" asp-route-eventId="@Model.EventId" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

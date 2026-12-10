@@ -1,0 +1,98 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.LandingEditorViewModel
+@{
+    ViewData["Title"] = "Landing page builder"; var sections = Model.Sections;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.Event.Id" class="small">&larr; Back to event</a>
+        <h3 class="mb-0">Landing page: @Model.Event.Name</h3>
+    </div>
+    <a asp-action="Preview" asp-route-eventId="@Model.Event.Id" target="_blank" class="btn btn-outline-primary">Preview page</a>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Page sections</div>
+
+            @if (sections.Any())
+            {
+                <ul class="list-group list-group-flush">
+                    @for (var i = 0; i < sections.Count; i++)
+                    {
+                        var s = sections[i];
+                        var info = LandingPageOptions.Find(s.SectionType);
+                        <li class="list-group-item">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <span class="badge bg-light text-dark border">@(info?.DisplayName ?? s.SectionType)</span>
+                                    <span class="fw-semibold ms-1">@s.Title</span>
+                                    @if (!s.IsVisible)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1">Hidden</span>
+                                    }
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <form asp-action="MoveUp" asp-route-eventId="@Model.Event.Id" asp-route-id="@s.Id" method="post">
+                                        <button class="btn btn-sm btn-outline-secondary" title="Move up" disabled="@(i == 0)">&uarr;</button>
+                                    </form>
+                                    <form asp-action="MoveDown" asp-route-eventId="@Model.Event.Id" asp-route-id="@s.Id" method="post">
+                                        <button class="btn btn-sm btn-outline-secondary" title="Move down" disabled="@(i == sections.Count - 1)">&darr;</button>
+                                    </form>
+                                    <a asp-action="EditSection" asp-route-eventId="@Model.Event.Id" asp-route-id="@s.Id"
+                                       class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form asp-action="ToggleVisibility" asp-route-eventId="@Model.Event.Id" asp-route-id="@s.Id" method="post">
+                                        <button class="btn btn-sm btn-outline-secondary">@(s.IsVisible ? "Hide" : "Show")</button>
+                                    </form>
+                                    <form asp-action="DeleteSection" asp-route-eventId="@Model.Event.Id" asp-route-id="@s.Id" method="post"
+                                          onsubmit="return confirm('Remove this section?');">
+                                        <button class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div class="card-body text-muted">No sections yet. Add one below.</div>
+            }
+
+            <div class="card-footer">
+                <form asp-action="AddSection" asp-route-eventId="@Model.Event.Id" method="post" class="d-flex gap-2">
+                    <select name="sectionType" class="form-select" aria-label="Section type">
+                        @foreach (var t in LandingPageOptions.SectionTypes)
+                        {
+                            <option value="@t.Key">@t.DisplayName</option>
+                        }
+                    </select>
+                    <button class="btn btn-primary text-nowrap">Add section</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Appearance</div>
+            <div class="card-body">
+                <form asp-action="SaveSettings" asp-route-eventId="@Model.Event.Id" method="post" enctype="multipart/form-data">
+                    <partial name="_SettingsForm" model="Model.Settings" />
+                    <button type="submit" class="btn btn-primary w-100">Save appearance</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

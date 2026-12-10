@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+
+# Ignore uploaded files
+wwwroot/uploads/
+
+# Ignore build files
+bin/
+obj/
+.vs/

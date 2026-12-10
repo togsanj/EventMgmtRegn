@@ -1,0 +1,22 @@
+﻿@model EventMgmtRegn.Models.ViewModels.RegistrationSettingsViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="RegStartAt" class="form-label"></label>
+    <input asp-for="RegStartAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+    <span asp-validation-for="RegStartAt" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="RegEndAt" class="form-label"></label>
+    <input asp-for="RegEndAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+    <span asp-validation-for="RegEndAt" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="MaxRegistrations" class="form-label"></label>
+    <input asp-for="MaxRegistrations" type="number" min="1" class="form-control" />
+    <div class="form-text">Registration stops automatically when this many people have registered, or when the closing time passes. All times are in IST.</div>
+    <span asp-validation-for="MaxRegistrations" class="text-danger"></span>
+</div>

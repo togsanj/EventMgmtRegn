@@ -1,0 +1,17 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.LandingPageViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = Model.Heading;
+}
+
+@section Head {
+    <link rel="stylesheet" href="@LandingPageOptions.FontUrl(Model.Font)" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+}
+
+<partial name="_EventLanding" model="Model" />
+
+@section Scripts {
+    <script src="~/js/public-register.js" asp-append-version="true"></script>
+}

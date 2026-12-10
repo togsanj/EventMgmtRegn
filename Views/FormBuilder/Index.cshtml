@@ -1,0 +1,104 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.ViewModels.FormBuilderViewModel
+@{
+    ViewData["Title"] = "Registration form builder"; var fields = Model.Fields;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.Event.Id" class="small">&larr; Back to event</a>
+        <h3 class="mb-0">Registration form: @Model.Event.Name</h3>
+    </div>
+    <a asp-controller="LandingPage" asp-action="Preview" asp-route-eventId="@Model.Event.Id" asp-fragment="register"
+       target="_blank" class="btn btn-outline-primary">Preview form</a>
+</div>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Form fields (@fields.Count)</div>
+            <ul class="list-group list-group-flush">
+                @for (var i = 0; i < fields.Count; i++)
+                {
+                    var f = fields[i];
+                    <li class="list-group-item">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="fw-semibold">@f.Label</span>
+                                <span class="badge bg-light text-dark border ms-1">@(FormFieldOptions.FindType(f.FieldType)?.DisplayName ?? f.FieldType)</span>
+                                @if (f.IsRequired)
+                                {
+                                    <span class="badge bg-success ms-1">Required</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary ms-1">Optional</span>
+                                }
+                                @if (f.IsLocked)
+                                {
+                                    <span class="badge bg-dark ms-1">Fixed</span>
+                                }
+                                @if (f.Options.Any())
+                                {
+                                    <div class="small text-muted mt-1">@string.Join(", ", f.Options)</div>
+                                }
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <form asp-action="MoveUp" asp-route-eventId="@Model.Event.Id" asp-route-id="@f.Id" method="post">
+                                    <button class="btn btn-sm btn-outline-secondary" title="Move up" disabled="@(i == 0)">&uarr;</button>
+                                </form>
+                                <form asp-action="MoveDown" asp-route-eventId="@Model.Event.Id" asp-route-id="@f.Id" method="post">
+                                    <button class="btn btn-sm btn-outline-secondary" title="Move down" disabled="@(i == fields.Count - 1)">&darr;</button>
+                                </form>
+                                @if (!f.IsLocked)
+                                {
+                                    <a asp-action="EditField" asp-route-eventId="@Model.Event.Id" asp-route-id="@f.Id"
+                                       class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form asp-action="DeleteField" asp-route-eventId="@Model.Event.Id" asp-route-id="@f.Id" method="post"
+                                          onsubmit="return confirm('Remove this field from the form?');">
+                                        <button class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+            <div class="card-footer">
+                <a asp-action="EditField" asp-route-eventId="@Model.Event.Id" class="btn btn-primary">+ Add custom field</a>
+            </div>
+        </div>
+
+        @if (Model.AvailablePresets.Any())
+        {
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">Quick add</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (var p in Model.AvailablePresets)
+                    {
+                        <form asp-action="AddPreset" asp-route-eventId="@Model.Event.Id" method="post">
+                            <input type="hidden" name="presetKey" value="@p.Key" />
+                            <button class="btn btn-sm btn-outline-primary">+ @p.Label</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">How it works</div>
+            <div class="card-body small">
+                <p><strong>Full Name</strong> and <strong>Email</strong> are always collected, because the confirmation email and registration ID need them.</p>
+                <p>Use the arrows to change the order in which participants see the fields.</p>
+                <p class="mb-0">This form appears on your event's public page automatically. Use <em>Preview form</em> to see it.</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,31 @@
+﻿@using EventMgmtRegn.Models
+@model EventMgmtRegn.Models.Entities.SectionItem
+@{
+    var info = (SectionTypeInfo)ViewData["Info"]!;
+}
+
+<div class="card card-body mb-2 section-item">
+    <div class="row g-2">
+        <div class="@(string.IsNullOrEmpty(info.ItemSubtitleLabel) ? "col-12" : "col-md-6")">
+            <label class="form-label small mb-1">@info.ItemTitleLabel</label>
+            <input data-field="Title" class="form-control" maxlength="200" value="@Model.Title" />
+        </div>
+        @if (!string.IsNullOrEmpty(info.ItemSubtitleLabel))
+        {
+            <div class="col-md-6">
+                <label class="form-label small mb-1">@info.ItemSubtitleLabel</label>
+                <input data-field="Subtitle" class="form-control" maxlength="200" value="@Model.Subtitle" />
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(info.ItemTextLabel))
+        {
+            <div class="col-12">
+                <label class="form-label small mb-1">@info.ItemTextLabel</label>
+                <textarea data-field="Text" class="form-control" rows="2" maxlength="1000">@Model.Text</textarea>
+            </div>
+        }
+    </div>
+    <div class="text-end mt-2">
+        <button type="button" class="btn btn-sm btn-outline-danger remove-item">Remove</button>
+    </div>
+</div>
