@@ -101,8 +101,8 @@ Bonus items done: admin panel, QR ticket, two landing page templates, registrati
      "Email": {
        "Host": "sandbox.smtp.mailtrap.io",
        "Port": 2525,
-       "UserName": "YOUR_MAILTRAP_USERNAME",
-       "Password": "YOUR_MAILTRAP_PASSWORD"
+       "UserName": "68a2596fbdabfc",
+       "Password": "29d484795fc734"
      }
    }
    ```
