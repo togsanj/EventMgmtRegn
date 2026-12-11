@@ -151,4 +151,10 @@ public class EventRepository : IEventRepository
             P("@Id", eventId),
             P("@OrganizationId", organizationId),
             P("@RegistrationClosed", closed)) > 0;
+
+    public async Task<bool> DeleteAsync(int eventId, int organizationId) =>
+    await _db.ScalarAsync<int>(Proc,
+        P("@Action", "DELETE"),
+        P("@Id", eventId),
+        P("@OrganizationId", organizationId)) > 0;
 }

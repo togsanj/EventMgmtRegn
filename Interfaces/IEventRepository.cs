@@ -19,4 +19,6 @@ public interface IEventRepository
     Task<Event?> GetPublishedBySlugAsync(string slug);
     Task<bool> SetStatusAsync(int eventId, int organizationId, string status);
     Task<bool> SetRegistrationClosedAsync(int eventId, int organizationId, bool closed);
+
+    Task<bool> DeleteAsync(int eventId, int organizationId);
 }

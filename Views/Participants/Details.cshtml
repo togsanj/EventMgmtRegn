@@ -1,0 +1,61 @@
+﻿@using EventMgmtRegn.Extensions
+@model EventMgmtRegn.Models.ViewModels.ParticipantDetailViewModel
+@{
+    ViewData["Title"] = "Participant";
+    var r = Model.Registration;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <a asp-action="Index" asp-route-eventId="@Model.Event.Id" class="small">&larr; Back to participants</a>
+        <h3 class="mb-3">@r.FullName</h3>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold">Registration</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Registration ID</dt>
+                    <dd class="col-sm-8"><code>@r.RegistrationCode</code></dd>
+
+                    <dt class="col-sm-4">Event</dt>
+                    <dd class="col-sm-8">@Model.Event.Name</dd>
+
+                    <dt class="col-sm-4">Ticket</dt>
+                    <dd class="col-sm-8">@r.TicketName</dd>
+
+                    <dt class="col-sm-4">Registered on</dt>
+                    <dd class="col-sm-8">@AppClock.FromUtc(r.CreatedAt).ToString("dd MMM yyyy, hh:mm tt")</dd>
+
+                    <dt class="col-sm-4">Full name</dt>
+                    <dd class="col-sm-8">@r.FullName</dd>
+
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8"><a href="mailto:@r.Email">@r.Email</a></dd>
+
+                    <dt class="col-sm-4">Phone</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrEmpty(r.Phone) ? "Not given" : r.Phone)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Form answers</div>
+            @if (Model.Answers.Any())
+            {
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        @foreach (var a in Model.Answers)
+                        {
+                            <dt class="col-sm-4">@a.Label</dt>
+                            <dd class="col-sm-8" style="white-space: pre-line">@(string.IsNullOrEmpty(a.Value) ? "Not given" : a.Value)</dd>
+                        }
+                    </dl>
+                </div>
+            }
+            else
+            {
+                <div class="card-body text-muted">No additional answers for this registration.</div>
+            }
+        </div>
+    </div>
+</div>

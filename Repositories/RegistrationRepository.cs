@@ -1,10 +1,12 @@
-﻿using System.Text.Json;
-using EventMgmtRegn.Data;
+﻿using EventMgmtRegn.Data;
 using EventMgmtRegn.Extensions;
 using EventMgmtRegn.Interfaces;
+using EventMgmtRegn.Models;
 using EventMgmtRegn.Models.Entities;
 using EventMgmtRegn.Models.ViewModels;
 using Microsoft.Data.SqlClient;
+using System.Text.Json;
+
 
 namespace EventMgmtRegn.Repositories;
 
@@ -79,4 +81,74 @@ public class RegistrationRepository : IRegistrationRepository
             TicketName = r.GetString(r.GetOrdinal("TicketName"))
         };
     }
+
+    // ---------- Participants management ----------
+
+    private static List<SqlParameter> FilterParams(ParticipantQuery q) => new()
+    {
+        P("@EventId", q.EventId),
+        P("@OrganizationId", q.OrganizationId),
+        P("@Search", q.Search),
+        P("@TicketCategoryId", q.TicketCategoryId),
+        P("@FromUtc", q.FromUtc),
+        P("@ToUtc", q.ToUtc)
+    };
+
+    public async Task<int> CountAsync(ParticipantQuery q)
+    {
+        var p = FilterParams(q);
+        p.Add(P("@Action", "SEARCH_COUNT"));
+        return await _db.ScalarAsync<int>(Proc, p.ToArray());
+    }
+
+    public Task<List<ParticipantRow>> SearchAsync(ParticipantQuery q)
+    {
+        var p = FilterParams(q);
+        p.Add(P("@Action", "SEARCH"));
+        p.Add(P("@PageNumber", q.Page));
+        p.Add(P("@PageSize", q.PageSize));
+        return _db.QueryAsync(Proc, MapRow, p.ToArray());
+    }
+
+    public async Task<ParticipantRow?> GetDetailAsync(int id, int eventId, int organizationId)
+    {
+        var list = await _db.QueryAsync(Proc, MapRow,
+            P("@Action", "GET_DETAIL"), P("@Id", id), P("@EventId", eventId), P("@OrganizationId", organizationId));
+        return list.FirstOrDefault();
+    }
+
+    public Task<List<ParticipantAnswer>> GetAnswersAsync(int id, int eventId, int organizationId) =>
+        _db.QueryAsync(Proc,
+            r => new ParticipantAnswer(
+                r.GetString(r.GetOrdinal("FieldLabel")),
+                r.IsDBNull(r.GetOrdinal("Value")) ? null : r.GetString(r.GetOrdinal("Value"))),
+            P("@Action", "GET_ANSWERS"), P("@Id", id), P("@EventId", eventId), P("@OrganizationId", organizationId));
+
+    public Task<List<EventAnswer>> GetAnswersByEventAsync(int eventId, int organizationId) =>
+        _db.QueryAsync(Proc,
+            r => new EventAnswer(
+                r.GetInt32(r.GetOrdinal("RegistrationId")),
+                r.GetString(r.GetOrdinal("FieldLabel")),
+                r.IsDBNull(r.GetOrdinal("Value")) ? null : r.GetString(r.GetOrdinal("Value"))),
+            P("@Action", "GET_ANSWERS_BY_EVENT"), P("@EventId", eventId), P("@OrganizationId", organizationId));
+
+    public Task<List<DailyCount>> GetDailyCountsAsync(int eventId, int organizationId, DateTime fromUtc) =>
+        _db.QueryAsync(Proc,
+            r => new DailyCount(r.GetDateTime(r.GetOrdinal("Day")), r.GetInt32(r.GetOrdinal("Total"))),
+            P("@Action", "DAILY_COUNTS"),
+            P("@EventId", eventId),
+            P("@OrganizationId", organizationId),
+            P("@FromUtc", fromUtc),
+            P("@OffsetMinutes", AppClock.OffsetMinutes));
+
+    private static ParticipantRow MapRow(SqlDataReader r) => new()
+    {
+        Id = r.GetInt32(r.GetOrdinal("Id")),
+        RegistrationCode = r.GetString(r.GetOrdinal("RegistrationCode")).Trim(),
+        FullName = r.GetString(r.GetOrdinal("FullName")),
+        Email = r.GetString(r.GetOrdinal("Email")),
+        Phone = r.IsDBNull(r.GetOrdinal("Phone")) ? null : r.GetString(r.GetOrdinal("Phone")),
+        CreatedAt = r.GetDateTime(r.GetOrdinal("CreatedAt")),
+        TicketName = r.GetString(r.GetOrdinal("TicketName"))
+    };
 }

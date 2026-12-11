@@ -1,0 +1,143 @@
+﻿@using EventMgmtRegn.Extensions
+@model EventMgmtRegn.Models.ViewModels.ParticipantsPageViewModel
+@{
+    ViewData["Title"] = "Participants";
+    var ev = Model.Event;
+    var f = Model.Filter;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id" class="small">&larr; Back to event</a>
+        <h3 class="mb-0">Participants: @ev.Name</h3>
+    </div>
+    @if (Model.TotalCount > 0)
+    {
+        <a asp-action="Export" asp-all-route-data="@f.ToRouteValues(ev.Id)" class="btn btn-outline-success">
+            Export CSV (@Model.TotalCount)
+        </a>
+    }
+</div>
+
+@if (ViewData["FilterWarning"] is string warning)
+{
+    <div class="alert alert-warning">@warning</div>
+}
+
+<form method="get" asp-action="Index" class="card shadow-sm mb-3">
+    <input type="hidden" name="eventId" value="@ev.Id" />
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label small mb-1" for="q">Search</label>
+                <input id="q" name="q" value="@f.Q" class="form-control" maxlength="100"
+                       placeholder="Name, email, phone or registration ID" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label small mb-1" for="ticketId">Ticket</label>
+                <select id="ticketId" name="ticketId" class="form-select">
+                    <option value="">All tickets</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.Id" selected="@(f.TicketId == c.Id)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label small mb-1" for="from">Registered from</label>
+                <input id="from" type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label small mb-1" for="to">Registered to</label>
+                <input id="to" type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-lg-2 d-flex gap-2">
+                <button class="btn btn-primary flex-fill">Filter</button>
+                @if (f.HasFilters)
+                {
+                    <a asp-action="Index" asp-route-eventId="@ev.Id" class="btn btn-outline-secondary">Reset</a>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    @if (Model.Rows.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reg. ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Ticket</th>
+                        <th>Registered on</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td><code>@r.RegistrationCode</code></td>
+                            <td class="fw-semibold">@r.FullName</td>
+                            <td>@r.Email</td>
+                            <td>@r.Phone</td>
+                            <td>@r.TicketName</td>
+                            <td>@AppClock.FromUtc(r.CreatedAt).ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-eventId="@ev.Id" asp-route-id="@r.Id"
+                                   class="btn btn-sm btn-outline-primary">View</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">
+                Showing @((f.Page - 1) * Model.PageSize + 1) to @((f.Page - 1) * Model.PageSize + Model.Rows.Count)
+                of @Model.TotalCount
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                var start = Math.Max(1, f.Page - 2);
+                var end = Math.Min(Model.TotalPages, f.Page + 2);
+                <nav aria-label="Pages">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(f.Page == 1 ? "disabled" : "")">
+                            <a class="page-link" asp-action="Index" asp-all-route-data="@f.ToRouteValues(ev.Id, f.Page - 1)">Previous</a>
+                        </li>
+                        @for (var p = start; p <= end; p++)
+                        {
+                            <li class="page-item @(p == f.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Index" asp-all-route-data="@f.ToRouteValues(ev.Id, p)">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(f.Page == Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-action="Index" asp-all-route-data="@f.ToRouteValues(ev.Id, f.Page + 1)">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+    else if (f.HasFilters)
+    {
+        <div class="card-body text-center py-5 text-muted">
+            No participants match these filters.
+            <a asp-action="Index" asp-route-eventId="@ev.Id">Clear filters</a>
+        </div>
+    }
+    else
+    {
+        <div class="card-body text-center py-5 text-muted">
+            No one has registered yet. Share the public link to start getting registrations.
+        </div>
+    }
+</div>
