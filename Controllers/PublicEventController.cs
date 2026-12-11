@@ -48,6 +48,20 @@ public class PublicEventController : Controller
         return receipt is null ? NotAvailable() : View(receipt);
     }
 
+    // Ticket ka QR code (PNG). ?download=true par file ki tarah download hota hai.
+    [HttpGet("/event/{slug}/registered/{code}/qr.png")]
+    public async Task<IActionResult> TicketQr(string slug, string code, bool download = false)
+    {
+        var png = await _registration.GetTicketQrAsync(slug, code, $"{Request.Scheme}://{Request.Host}");
+        if (png is null) return NotAvailable();
+
+        Response.Headers.CacheControl = "private, max-age=3600";
+
+        // Yahan tak aaya matlab code ka format sahi hai, isliye file ke naam me daalna safe hai
+        var fileName = $"ticket-{code.Trim().ToUpperInvariant()}.png";
+        return download ? File(png, "image/png", fileName) : File(png, "image/png");
+    }
+
     private IActionResult NotAvailable()
     {
         Response.StatusCode = 404;

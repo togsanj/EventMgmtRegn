@@ -31,6 +31,9 @@ public class PublicEventService : IPublicEventService
         var ev = await _events.GetPublishedBySlugAsync(slug.Trim().ToLowerInvariant());
         if (ev is null) return null;
 
+        // Deactivated organization ke events public nahi dikhte
+        if (!ev.OrganizationIsActive) return null;
+
         // Publish ke time ban chuka hota hai, par na ho to memory me default, DB me nahi likhte
         var page = await _pages.GetAsync(ev.Id) ?? new LandingPage { EventId = ev.Id, HeadingText = ev.Name };
         var sections = (await _sections.GetByEventAsync(ev.Id)).Where(s => s.IsVisible).ToList();

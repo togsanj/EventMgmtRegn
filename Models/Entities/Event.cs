@@ -25,4 +25,7 @@ public class Event
     public int MaxRegistrations { get; set; }
     public DateTime CreatedAt { get; set; }
     public int RegistrationCount { get; set; }          // view se aata hai
+
+    public string? TakedownReason { get; set; }
+    public bool OrganizationIsActive { get; set; } = true;
 }

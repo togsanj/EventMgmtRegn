@@ -1,7 +1,6 @@
 ﻿using System.Net;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using EventMgmtRegn.Extensions;
 using EventMgmtRegn.Interfaces;
 using EventMgmtRegn.Models.Entities;
 using EventMgmtRegn.Models.ViewModels;
@@ -12,16 +11,21 @@ public class RegistrationService : IRegistrationService
 {
     private static readonly Regex CodeFormat = new(@"\AREG-[A-Z0-9]{6}\z", RegexOptions.Compiled);
 
+    // Email ke HTML me <img src="cid:..."> isi id se jodi image dikhaata hai
+    private const string QrContentId = "ticket-qr@eventmgmtregn.local";
+
     private readonly IPublicEventService _public;
     private readonly IRegistrationRepository _registrations;
     private readonly IEmailService _email;
+    private readonly IQrCodeService _qr;
 
     public RegistrationService(IPublicEventService publicEvents, IRegistrationRepository registrations,
-                               IEmailService email)
+                               IEmailService email, IQrCodeService qr)
     {
         _public = publicEvents;
         _registrations = registrations;
         _email = email;
+        _qr = qr;
     }
 
     public async Task<RegistrationOutcome> RegisterAsync(string slug, int ticketCategoryId,
@@ -78,14 +82,18 @@ public class RegistrationService : IRegistrationService
 
         if (id <= 0) return await FailFromSqlAsync(slug, page, id);
 
-        // 4) Confirmation email. Fail ho to bhi registration safe hai.
+        // 4) Confirmation email (QR ke saath). Fail ho to bhi registration safe hai.
         var emailSent = false;
         var receipt = await _registrations.GetByCodeAsync(code);
         if (receipt != null)
         {
-            var ticketUrl = $"{baseUrl}/event/{receipt.Slug}/registered/{receipt.RegistrationCode}";
+            var ticketUrl = TicketUrl(baseUrl, receipt);
+            var qr = _qr.GeneratePng(ticketUrl);
+
             emailSent = await _email.SendAsync(receipt.Email, receipt.FullName,
-                $"Registration confirmed: {receipt.EventName}", BuildEmail(receipt, ticketUrl));
+                $"Registration confirmed: {receipt.EventName}",
+                BuildEmail(receipt, ticketUrl),
+                new EmailInlineImage(QrContentId, qr, "image/png"));
         }
 
         return new RegistrationOutcome(true, code, emailSent);
@@ -102,6 +110,16 @@ public class RegistrationService : IRegistrationService
         return receipt != null && string.Equals(receipt.Slug, slug, StringComparison.OrdinalIgnoreCase)
             ? receipt : null;
     }
+
+    // Ticket ka QR (PNG). QR me ticket page ka link hai.
+    public async Task<byte[]?> GetTicketQrAsync(string slug, string code, string baseUrl)
+    {
+        var receipt = await GetReceiptAsync(slug, code);
+        return receipt is null ? null : _qr.GeneratePng(TicketUrl(baseUrl, receipt));
+    }
+
+    private static string TicketUrl(string baseUrl, RegistrationReceipt r) =>
+        $"{baseUrl}/event/{r.Slug}/registered/{r.RegistrationCode}";
 
     // SQL ne mana kiya (kisi aur ne usi pal seat le li, ya registration band ho gayi)
     private async Task<RegistrationOutcome> FailFromSqlAsync(string slug, LandingPageViewModel stale, int code)
@@ -166,6 +184,10 @@ public class RegistrationService : IRegistrationService
             <tr><td style="padding:6px 0;color:#6c757d;">Date</td><td style="padding:6px 0;">{r.EventDate:dddd, dd MMM yyyy}, {start} - {end}</td></tr>
             <tr><td style="padding:6px 0;color:#6c757d;">{E(r.Mode)}</td><td style="padding:6px 0;">{E(r.Venue)}</td></tr>
           </table>
+          <div style="text-align:center;margin:24px 0;">
+            <img src="cid:{QrContentId}" alt="Ticket QR code" width="180" height="180" style="display:block;margin:0 auto 8px;" />
+            <div style="color:#6c757d;font-size:13px;">Show this QR code at the entry.</div>
+          </div>
           <p><a href="{E(ticketUrl)}" style="background:#4f46e5;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">View your registration</a></p>
           <p style="color:#6c757d;font-size:13px;">Questions? Contact {E(r.OrganizerName)} at {E(r.ContactEmail)}.</p>
         </div>

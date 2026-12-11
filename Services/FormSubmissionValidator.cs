@@ -22,6 +22,10 @@ public static class FormSubmissionValidator
 {
     private static readonly Regex PhoneRegex = new(@"\A[6-9][0-9]{9}\z", RegexOptions.Compiled);
 
+    // abc@xyz.com chalega. abc@xyz (bina .com wale) aur do @ wale nahi chalenge.
+    private static readonly Regex EmailRegex =
+        new(@"\A[^@\s]+@[^@\s.]+(\.[^@\s.]+)+\z", RegexOptions.Compiled);
+
     public static FormSubmission Validate(IEnumerable<FormField> fields, IFormCollection form)
     {
         var result = new FormSubmission();
@@ -75,12 +79,18 @@ public static class FormSubmissionValidator
 
         switch (f.FieldType)
         {
+            //case "email":
+            //    return v.Length <= 200 && new EmailAddressAttribute().IsValid(v)
+            //        ? null : "Enter a valid email address.";
+
             case "email":
-                return v.Length <= 200 && new EmailAddressAttribute().IsValid(v)
+                return v.Length <= 200 && EmailRegex.IsMatch(v)
                     ? null : "Enter a valid email address.";
 
             case "phone":
                 return PhoneRegex.IsMatch(v) ? null : "Enter a valid 10-digit mobile number.";
+
+
 
             case "number":
                 if (!decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var n))

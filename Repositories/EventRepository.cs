@@ -117,7 +117,9 @@ public class EventRepository : IEventRepository
             RegEndAt = Dt("RegEndAt"),
             MaxRegistrations = r.GetInt32(r.GetOrdinal("MaxRegistrations")),
             CreatedAt = r.GetDateTime(r.GetOrdinal("CreatedAt")),
-            RegistrationCount = r.GetInt32(r.GetOrdinal("RegistrationCount"))
+            RegistrationCount = r.GetInt32(r.GetOrdinal("RegistrationCount")),
+            TakedownReason = Str("TakedownReason"),
+            OrganizationIsActive = r.GetBoolean(r.GetOrdinal("OrganizationIsActive"))
         };
     }
 
@@ -157,4 +159,6 @@ public class EventRepository : IEventRepository
         P("@Action", "DELETE"),
         P("@Id", eventId),
         P("@OrganizationId", organizationId)) > 0;
+
+
 }

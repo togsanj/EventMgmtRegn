@@ -1,0 +1,143 @@
+﻿@using EventMgmtRegn.Extensions
+@model EventMgmtRegn.Models.ViewModels.AdminEventsPageViewModel
+@{
+    ViewData["Title"] = "Events";
+    var f = Model.Filter;
+    var current = Context.Request.Path + Context.Request.QueryString;
+    var statuses = new[] { "Draft", "Published", "Unpublished", "Cancelled", "TakenDown" };
+}
+
+<h3 class="mb-3">Events</h3>
+
+<form method="get" asp-action="Events" class="card shadow-sm mb-3">
+    <div class="card-body">
+        @if (f.OrgId != null)
+        {
+            <input type="hidden" name="orgId" value="@f.OrgId" />
+            <div class="small text-muted mb-2">Showing events of one organization only.</div>
+        }
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small mb-1" for="q">Search</label>
+                <input id="q" name="q" value="@f.Q" class="form-control" maxlength="100" placeholder="Event name, link or organization" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="status">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All</option>
+                    @foreach (var s in statuses)
+                    {
+                        <option value="@s" selected="@(f.Status == s)">@(s == "TakenDown" ? "Taken down" : s)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-primary flex-fill">Filter</button>
+                @if (f.HasFilters)
+                {
+                    <a asp-action="Events" class="btn btn-outline-secondary">Reset</a>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    @if (Model.Rows.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Event</th>
+                        <th>Organization</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th class="text-end">Registrations</th>
+                        <th>Created</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@e.Name</div>
+                                <div class="small text-muted">/event/@e.Slug</div>
+                            </td>
+                            <td>
+                                @e.OrganizationName
+                                @if (!e.OrganizationIsActive)
+                                {
+                                    <span class="badge bg-secondary ms-1">Inactive</span>
+                                }
+                            </td>
+                            <td>@e.EventDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <partial name="_StatusBadge" model="e.Status" />
+                                @if (e.Status == "TakenDown" && !string.IsNullOrWhiteSpace(e.TakedownReason))
+                                {
+                                    <div class="small text-muted mt-1" style="max-width:240px;">@e.TakedownReason</div>
+                                }
+                            </td>
+                            <td class="text-end">@e.RegistrationCount</td>
+                            <td>@AppClock.FromUtc(e.CreatedAt).ToString("dd MMM yyyy")</td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-1">
+                                    @if (e.Status == "Published" && e.OrganizationIsActive)
+                                    {
+                                        <a href="/event/@e.Slug" target="_blank" class="btn btn-sm btn-outline-primary">Open page</a>
+                                    }
+                                    @if (e.Status == "TakenDown")
+                                    {
+                                        <form asp-action="Restore" asp-route-id="@e.Id" method="post">
+                                            <input type="hidden" name="returnUrl" value="@current" />
+                                            <button class="btn btn-sm btn-outline-success">Restore</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Takedown" asp-route-id="@e.Id" class="btn btn-sm btn-outline-danger">Take down</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">
+                Showing @((f.Page - 1) * Model.PageSize + 1) to @((f.Page - 1) * Model.PageSize + Model.Rows.Count)
+                of @Model.TotalCount
+            </div>
+            @if (Model.TotalPages > 1)
+            {
+                var start = Math.Max(1, f.Page - 2);
+                var end = Math.Min(Model.TotalPages, f.Page + 2);
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(f.Page == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Events" asp-all-route-data="@f.ToRouteValues(f.Page - 1)">Previous</a>
+                    </li>
+                    @for (var p = start; p <= end; p++)
+                    {
+                        <li class="page-item @(p == f.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Events" asp-all-route-data="@f.ToRouteValues(p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(f.Page == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Events" asp-all-route-data="@f.ToRouteValues(f.Page + 1)">Next</a>
+                    </li>
+                </ul>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card-body text-center py-5 text-muted">
+            @(f.HasFilters ? "No events match these filters." : "No events on the platform yet.")
+        </div>
+    }
+</div>

@@ -60,6 +60,9 @@ public class AuthService : IAuthService
         if (org is null || !BCrypt.Net.BCrypt.Verify(model.Password, org.PasswordHash))
             return new AuthResult(false, "Invalid email or password.");
 
+        if (org.Role != "Org")
+            return new AuthResult(false, "Invalid email or password.");
+
         if (!org.IsActive)
             return new AuthResult(false, "This account has been deactivated. Please contact support.");
 

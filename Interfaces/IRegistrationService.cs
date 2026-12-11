@@ -9,4 +9,6 @@ public interface IRegistrationService
 {
     Task<RegistrationOutcome> RegisterAsync(string slug, int ticketCategoryId, IFormCollection form, string baseUrl);
     Task<RegistrationReceipt?> GetReceiptAsync(string slug, string code);
+
+    Task<byte[]?> GetTicketQrAsync(string slug, string code, string baseUrl);
 }

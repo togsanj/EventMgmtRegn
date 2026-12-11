@@ -1,0 +1,44 @@
+﻿@model EventMgmtRegn.Models.ViewModels.TakedownFormViewModel
+@{
+    ViewData["Title"] = "Take down event";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a asp-action="Events" class="small">&larr; Back to events</a>
+        <h3 class="mb-3">Take down event</h3>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="text-muted small">Event</div>
+                <div class="fw-semibold mb-2">@Model.EventName</div>
+                <div class="text-muted small">Organization</div>
+                <div class="fw-semibold">@Model.OrganizationName</div>
+            </div>
+        </div>
+
+        <div class="alert alert-warning">
+            The public page stops working immediately and the organizer cannot publish the event again until you restore it.
+            Existing registrations are kept.
+        </div>
+
+        <form asp-action="Takedown" asp-route-id="@Model.Id" method="post">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <label asp-for="Reason" class="form-label"></label>
+                    <textarea asp-for="Reason" class="form-control" rows="4" maxlength="500"></textarea>
+                    <span asp-validation-for="Reason" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger">Take down event</button>
+                <a asp-action="Events" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

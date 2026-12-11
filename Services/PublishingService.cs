@@ -51,6 +51,9 @@ public class PublishingService : IPublishingService
         var ev = await _events.GetByIdAsync(eventId, organizationId);
         if (ev is null) return ServiceResult.Missing();
 
+        if (ev.Status == "TakenDown")
+            return ServiceResult.Fail("This event was taken down by the platform administrator and cannot be published.");
+
         if (ev.Status == "Published") return ServiceResult.Fail("This event is already published.");
         if (ev.Status is not ("Draft" or "Unpublished")) return ServiceResult.Fail("This event cannot be published.");
 

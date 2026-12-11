@@ -20,6 +20,18 @@
     <div class="alert alert-danger">@err</div>
 }
 
+@if (ev.Status == "TakenDown")
+{
+    <div class="alert alert-danger">
+        <strong>This event was taken down by the platform administrator.</strong>
+        @if (!string.IsNullOrWhiteSpace(ev.TakedownReason))
+        {
+            <div>Reason: @ev.TakedownReason</div>
+        }
+        <div class="small">The public page is switched off and you cannot publish it again. Contact the platform administrator to have it restored.</div>
+    </div>
+}
+
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
         <h3 class="mb-1">@ev.Name <partial name="_StatusBadge" model="ev.Status" /></h3>

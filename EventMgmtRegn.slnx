@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../EventMgmtRegn.Tests/EventMgmtRegn.Tests.csproj" Id="2711681b-bbf2-487e-a0dc-bbb8ab22aad0" />
   <Project Path="EventMgmtRegn.csproj" />
 </Solution>

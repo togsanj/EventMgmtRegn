@@ -1,0 +1,141 @@
+﻿@using EventMgmtRegn.Extensions
+@model EventMgmtRegn.Models.ViewModels.OrganizationsPageViewModel
+@{
+    ViewData["Title"] = "Organizations";
+    var f = Model.Filter;
+    var current = Context.Request.Path + Context.Request.QueryString;
+}
+
+<h3 class="mb-3">Organizations</h3>
+
+<form method="get" asp-action="Organizations" class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small mb-1" for="q">Search</label>
+                <input id="q" name="q" value="@f.Q" class="form-control" maxlength="100" placeholder="Name or email" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="status">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="active" selected="@(f.Status == "active")">Active</option>
+                    <option value="inactive" selected="@(f.Status == "inactive")">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-primary flex-fill">Filter</button>
+                @if (f.HasFilters)
+                {
+                    <a asp-action="Organizations" class="btn btn-outline-secondary">Reset</a>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    @if (Model.Rows.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Organization</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th class="text-end">Events</th>
+                        <th class="text-end">Registrations</th>
+                        <th>Joined</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Rows)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@o.Name</td>
+                            <td>@o.Email</td>
+                            <td>@o.Phone</td>
+                            <td class="text-end">
+                                @if (o.EventCount > 0)
+                                {
+                                    <a asp-action="Events" asp-route-orgId="@o.Id">@o.EventCount</a>
+                                }
+                                else
+                                {
+                                    @o.EventCount
+                                }
+                            </td>
+                            <td class="text-end">@o.RegistrationCount</td>
+                            <td>@AppClock.FromUtc(o.CreatedAt).ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (o.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (o.IsActive)
+                                {
+                                    <form asp-action="SetActive" asp-route-id="@o.Id" method="post"
+                                          onsubmit="return confirm('Deactivate @o.Name? They will be logged out and their public events will be hidden.');">
+                                        <input type="hidden" name="active" value="false" />
+                                        <input type="hidden" name="returnUrl" value="@current" />
+                                        <button class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="SetActive" asp-route-id="@o.Id" method="post">
+                                        <input type="hidden" name="active" value="true" />
+                                        <input type="hidden" name="returnUrl" value="@current" />
+                                        <button class="btn btn-sm btn-outline-success">Activate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted">
+                Showing @((f.Page - 1) * Model.PageSize + 1) to @((f.Page - 1) * Model.PageSize + Model.Rows.Count)
+                of @Model.TotalCount
+            </div>
+            @if (Model.TotalPages > 1)
+            {
+                var start = Math.Max(1, f.Page - 2);
+                var end = Math.Min(Model.TotalPages, f.Page + 2);
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(f.Page == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Organizations" asp-all-route-data="@f.ToRouteValues(f.Page - 1)">Previous</a>
+                    </li>
+                    @for (var p = start; p <= end; p++)
+                    {
+                        <li class="page-item @(p == f.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Organizations" asp-all-route-data="@f.ToRouteValues(p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(f.Page == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Organizations" asp-all-route-data="@f.ToRouteValues(f.Page + 1)">Next</a>
+                    </li>
+                </ul>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card-body text-center py-5 text-muted">
+            @(f.HasFilters ? "No organizations match these filters." : "No organizations have signed up yet.")
+        </div>
+    }
+</div>

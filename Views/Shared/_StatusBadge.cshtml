@@ -6,7 +6,9 @@
         "Draft" => "bg-secondary",
         "Unpublished" => "bg-warning text-dark",
         "Cancelled" => "bg-danger",
+        "TakenDown" => "bg-dark",
         _ => "bg-light text-dark"
     };
+    var label = Model == "TakenDown" ? "Taken down" : Model;
 }
-<span class="badge @css">@Model</span>
+<span class="badge @css">@label</span>
